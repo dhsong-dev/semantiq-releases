@@ -1,0 +1,81 @@
+[writer]
+batch_size = 1000
+flush_ms = 500
+workers = 2
+
+[[channels]]
+id = 1
+name = "Simulator"
+driver = "simulator"
+timeout_ms = 3000
+retry_count = 3
+enabled = true
+
+[[devices]]
+id = 1
+channel_id = 1
+name = "sim-chiller"
+driver = "simulator"
+scan_interval_ms = 1000
+enabled = true
+
+[[devices.tags]]
+id = 1
+tag_name = "CHL01_DISCH_P"
+semantic_label = "Chiller 1 Discharge Pressure"
+address = "SINE(5,8,60)"
+unit = "bar"
+data_type = "float"
+asset_id = 3
+
+[[devices.tags]]
+id = 2
+tag_name = "CHL01_RUN"
+semantic_label = "Chiller 1 Running Status"
+address = "TOGGLE(2)"
+data_type = "bool"
+asset_id = 3
+
+[[devices]]
+id = 2
+channel_id = 1
+name = "sim-chiller-2"
+driver = "simulator"
+scan_interval_ms = 1000
+enabled = true
+
+[[devices.tags]]
+id = 3
+tag_name = "CHL02_DISCH_P"
+semantic_label = "Chiller 2 Discharge Pressure"
+address = "SINE(4,7,45)"
+unit = "bar"
+data_type = "float"
+asset_id = 4
+
+[[devices.tags]]
+id = 4
+tag_name = "CHL02_RUN"
+semantic_label = "Chiller 2 Running Status"
+address = "TOGGLE(3)"
+data_type = "bool"
+asset_id = 4
+
+# Example API poller — enable after pointing endpoint at a real JSON source.
+# [[devices]]
+# id = 2
+# name = "weather-api"
+# driver = "http_json"
+# scan_interval_ms = 5000
+# enabled = false
+# [devices.params]
+# endpoint = "https://api.example.com/data"
+# method = "GET"
+# timeout_ms = "5000"
+# [[devices.tags]]
+# id = 10
+# tag_name = "API_TEMP"
+# semantic_label = "External API Temperature"
+# address = "$.data.temperature"
+# unit = "C"
+# data_type = "float"

@@ -1,0 +1,98 @@
+# SemantiQ
+
+**Industrial data platform in one native binary**: device connectivity (Modbus, OPC UA, Siemens S7,
+Mitsubishi MELSEC, LS XGT, BACnet, SNMP, MQTT and more), OPC UA server, historian, alarms, web HMI,
+reports and asset health (predictive maintenance) — no Docker, no external database required.
+
+[한국어](README.ko.md)
+
+> This repository holds **release builds and documentation only**. The source code is not public.
+> Licensing: see [LICENSE.md](LICENSE.md). Without a licence file every installation runs as a
+> full-featured **4-hour evaluation** (the clock starts again when the service restarts).
+
+## Download
+
+Get the package for your platform from [Releases](../../releases). Each release has:
+
+| File | For |
+|---|---|
+| `semantiq-<version>-windows-x86_64.zip` | Windows 10/11, Windows Server 2016 or newer |
+| `semantiq-<version>-linux-x86_64.tar.gz` | Linux with systemd and glibc 2.34+ (Debian 12, Ubuntu 22.04+, RHEL/Rocky/Alma 9) |
+| `semantiq-<version>-linux-x86_64-musl.tar.gz` | Older Linux (static build) |
+| `SHA256SUMS-<version>.txt` | SHA-256 of every package |
+
+Verify before installing:
+
+```sh
+sha256sum -c --ignore-missing SHA256SUMS-<version>.txt
+```
+
+## Install
+
+Linux (as root, from the unpacked folder):
+
+```sh
+tar xzf semantiq-<version>-linux-x86_64.tar.gz
+cd semantiq-<version>-linux-x86_64
+sudo ./install.sh                 # --opcua-port 4841 etc. when a port is taken
+```
+
+Windows (administrator PowerShell, from the unpacked folder; keep the window open until it finishes):
+
+```powershell
+Expand-Archive semantiq-<version>-windows-x86_64.zip .
+cd semantiq-<version>-windows-x86_64
+.\install.ps1                     # -OpcUaPort 4841 etc. when a port is taken
+```
+
+The installer checks the package against its checksums and the ports before changing anything,
+installs a service (systemd unit / Windows service with automatic restart), prints the web
+address and the first `master` password. Running it again over an existing install upgrades it,
+keeps data and settings, and puts the previous version back if the new one does not start.
+
+| Port | Use |
+|---|---|
+| 8080 | Web (redirects to HTTPS) |
+| 8443 | Web HTTPS (self-signed certificate until you install your own) |
+| 4840 | OPC UA server |
+
+Full guide (Korean): [docs/ko/INSTALL_NATIVE.md](docs/ko/INSTALL_NATIVE.md).
+When something stops: [docs/ko/SERVICE_RECOVERY.md](docs/ko/SERVICE_RECOVERY.md).
+
+## Use from an AI agent (MCP)
+
+SemantiQ has a built-in MCP server at `POST /mcp`. Create a token in the web UI
+(Settings → Users & permissions → AI integration (MCP), Admin) with one of three tool sets:
+`full`, `readOnly` or `compact` (12 tools for small local models). Tools call the same REST paths
+the web UI uses, so a token can do only what its account can. There is **no tool that writes
+values to field devices**; configuration changes support `dryRun` previews and deletes need
+`confirm`.
+
+```json
+{
+  "mcpServers": {
+    "semantiq": {
+      "type": "http",
+      "url": "https://<host>:8443/mcp",
+      "headers": { "Authorization": "Bearer ${SEMANTIQ_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+Tool reference (Korean): [docs/ko/MCP.md](docs/ko/MCP.md).
+
+Known limitations today: the token is created in the web UI (no command line yet); the default
+HTTPS certificate is self-signed, so an MCP client must trust it or you install a site certificate;
+tool descriptions are in Korean.
+
+## Try it without a PLC
+
+Add a channel with the **Simulator** driver in the web UI: it generates tag values so the
+historian, alarms, HMI and MCP tools can be tried end to end. A minimal collector configuration is
+in [examples/ingestion.toml](examples/ingestion.toml).
+
+## Support
+
+Questions and bug reports: [Issues](../../issues). Security problems: see [SECURITY.md](SECURITY.md)
+— please do not open a public issue for them.

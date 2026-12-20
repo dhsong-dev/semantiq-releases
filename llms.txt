@@ -1,0 +1,18 @@
+# SemantiQ
+
+> Industrial data platform in one native binary (Windows service / Linux systemd): device drivers
+> (Modbus, OPC UA, S7, MELSEC, LS XGT, BACnet, SNMP, MQTT, ...), OPC UA server, historian, alarms,
+> web HMI, reports, asset health. Built-in MCP server at POST /mcp. Release builds only; source is
+> not public. Runs as a 4-hour evaluation without a licence file.
+
+## Docs
+
+- [README](README.md): download, install, ports, MCP client configuration
+- [Install guide (Korean)](docs/ko/INSTALL_NATIVE.md): native install, upgrade, rollback, uninstall
+- [MCP tools (Korean)](docs/ko/MCP.md): token tool sets, dryRun, history, health, driver guide
+- [Recovery (Korean)](docs/ko/SERVICE_RECOVERY.md): what to do when the service stops
+
+## Optional
+
+- [Example collector configuration](examples/ingestion.toml)
+- [Releases](https://github.com/dhsong-dev/semantiq-releases/releases)
