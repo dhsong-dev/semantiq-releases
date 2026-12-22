@@ -5,7 +5,7 @@ Copyright (c) 2026 [COMPANY NAME]. All rights reserved.
 The software in this repository's releases is proprietary. It is not open source.
 
 - **Evaluation**: you may install and use it without a licence file for evaluation. Without a
-  licence it runs as a 4-hour evaluation.
+  licence it runs as a 2-hour evaluation per start.
 - **Production use** requires a licence issued by [COMPANY NAME]. Contact: [CONTACT].
 - You may not redistribute, sell, modify, reverse engineer or circumvent the licence check of the
   software, except where applicable law allows it regardless of this licence.
