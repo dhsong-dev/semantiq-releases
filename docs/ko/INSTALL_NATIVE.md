@@ -21,7 +21,7 @@ Docker를 쓸 수 없는 현장용입니다. 실행 파일 하나(`semantiq-api`
 
 포트 바꾸기: `--http-port`, `--https-port`(0 = HTTPS 끔), `--opcua-port`, `--sqlgate-port`. 예: `sudo ./install.sh --opcua-port 4841`. 주어진 값만 `/etc/semantiq/semantiq.env`의 해당 줄(`API_BIND`의 포트, `SEMANTIQ_HTTPS_PORT`, `SEMANTIQ_OPCUA_PORT`, `SEMANTIQ_SQLGATE_PORT`)에 씁니다. 올리기에서도 주어진 것만 바꾸고 이전 파일은 `semantiq.env.bak`에 남깁니다. 웹 화면(설정 → OPC UA 「수신 주소」, SQL 접속 「포트」)에서 바꾼 OPC UA·SQL 접속 포트도 쓰입니다(재시작 뒤에도 유지). 그 뒤 설치 프로그램이나 트레이로 `SEMANTIQ_OPCUA_PORT`·`SEMANTIQ_SQLGATE_PORT`를 바꾸면 그 값이 다시 우선입니다. Docker 설치는 예전처럼 환경 변수가 우선입니다. 1024보다 작은 포트는 §1.4.
 
-HTTPS 자체 서명 이름: `--tls-names 호스트명,IP` → `SEMANTIQ_TLS_NAMES`(포트와 같은 방식, §3.0).
+HTTPS 자체 서명 이름: PC 이름과 IPv4 주소는 첫 시작 때 저절로 들어갑니다. 더 넣기: `--tls-names 호스트명,IP` → `SEMANTIQ_TLS_NAMES`(포트와 같은 방식, §3.0).
 
 포트 확인(새 설치만): 설치 전에 `ss -ltn`으로 쓸 포트가 비어 있는지 봅니다. 사용 중이면 아무것도 설치하지 않고 멈추며 포트, 잡고 있는 프로그램(PID), 바꿀 옵션을 알려 줍니다. SQL 게이트 포트는 경고만 합니다(`--sqlgate-port`를 준 경우는 멈춤). `ss`가 없으면 확인을 건너뛴다고 알리고 계속합니다. 끝의 주소는 설정 파일에 실제로 쓰인 포트입니다.
 
@@ -117,7 +117,7 @@ OPC UA 인증서(지문), 설정, 기록, 라이선스가 그대로 옮겨집니
 3. 마지막에 `running`, 웹·OPC UA 주소(설정의 포트), 인증서 지문, 첫 master 비밀번호(새 설치만), 트레이 안내 두 줄이 나옵니다. 브라우저로 `https://localhost:8443`. 비밀번호를 놓쳤으면 시작 메뉴 「SemantiQ 초기 비밀번호」(관리자 확인 뒤 메모장) 또는 관리자로 `%ProgramData%\SemantiQ\config\master-password.txt`. 잊은 비밀번호는 `semantiq-api account reset-password master`로 재설정합니다.
 4. 트레이는 설치기가 지금 띄우지는 않고, 다음 로그인부터 모든 사용자에게 저절로 뜹니다(끄기: `-NoTrayAtLogon`). 바로 보려면 시작 메뉴 「SemantiQ 상태」로 엽니다. Windows 11은 새 아이콘을 작업 표시줄 「^」 안에 숨기므로, 꺼내 두려면 끌어서 옮깁니다.
 
-HTTPS 자체 서명 이름: `-TlsNames "호스트명,IP"` → `SEMANTIQ_TLS_NAMES`(포트와 같은 방식, §3.0).
+HTTPS 자체 서명 이름: PC 이름과 IPv4 주소는 첫 시작 때 저절로 들어갑니다. 더 넣기: `-TlsNames "호스트명,IP"` → `SEMANTIQ_TLS_NAMES`(포트와 같은 방식, §3.0).
 
 포트 바꾸기: `-HttpPort`, `-HttpsPort`(0 = HTTPS 끔), `-OpcUaPort`, `-SqlGatePort`. 예: 켑서버가 4840을 쓰는 PC는 `.\install.ps1 -OpcUaPort 4841`. 주어진 값만 `config\semantiq.env`의 해당 줄(`API_BIND`의 포트, `SEMANTIQ_HTTPS_PORT`, `SEMANTIQ_OPCUA_PORT`, `SEMANTIQ_SQLGATE_PORT`)에 씁니다. 올리기에서도 주어진 것만 바꾸고 이전 파일은 `semantiq.env.bak`에 남깁니다. 설치 뒤에는 트레이 「포트 변경…」으로 바꿉니다(§2.7). 웹 화면(설정 → OPC UA 「수신 주소」, SQL 접속 「포트」)에서 바꾼 OPC UA·SQL 접속 포트도 쓰입니다(재시작 뒤에도 유지). 그 뒤 설치 프로그램이나 트레이로 `SEMANTIQ_OPCUA_PORT`·`SEMANTIQ_SQLGATE_PORT`를 바꾸면 그 값이 다시 우선입니다. Docker 설치는 예전처럼 환경 변수가 우선입니다.
 
@@ -212,7 +212,7 @@ Docker 설치: 서비스가 없고 Docker에 `semantiq-core` 프로젝트가 있
 
 인증서가 없을 때(자체 서명 인증서를 PC에 넣기):
 
-1. 「웹 인증서」 → 「자체 서명 이름」에 접속 주소(호스트명·IP) 입력 → 「적용」 (설치 때: `install.ps1 -TlsNames "plant-hmi,10.0.0.5"`)
+1. 「웹 인증서」 → 「자체 서명 이름」에 접속 주소(호스트명·IP)가 없으면 입력 → 「적용」 (새 설치는 PC 이름과 IPv4 주소가 이미 있음. 설치 때: `install.ps1 -TlsNames "plant-hmi,10.0.0.5"`)
 2. 「인증서 내려받기」 → `semantiq.crt`
 3. 접속할 PC의 관리자 PowerShell: `certutil -addstore Root semantiq.crt`
 4. 브라우저를 다시 열고 그 이름으로 접속

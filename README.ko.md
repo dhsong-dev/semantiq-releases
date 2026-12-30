@@ -7,6 +7,7 @@ Docker나 별도 데이터베이스는 필요 없습니다.
 
 - **장비 연결**: Modbus, OPC UA, Siemens S7, 미쓰비시 MELSEC, LS XGT, 키엔스, EtherNet/IP, BACnet, SNMP, MQTT 등
 - **OPC UA 서버**: 모은 값을 SCADA나 MES로 전달
+- **AAS(자산관리쉘)**: 태그로 만들어 AASX 파일로 내보내거나 표준 API로 제공
 - **저장과 화면**: 이력 저장(히스토리안), 트렌드, 알람, 웹 HMI, 대시보드, 리포트
 - **설비 건강도**: 설비 상태 점수와 이상 징후
 - **AI 연동(MCP)**: AI 도구가 값을 읽고 태그를 등록
@@ -50,6 +51,7 @@ sudo ./install.sh
 | 8443 | 웹 화면(HTTPS) |
 | 8080 | 웹 화면(HTTP, HTTPS로 넘어감) |
 | 4840 | OPC UA 서버(처음에는 꺼져 있음) |
+| 5434 | SQL 접속(이력을 PostgreSQL 방식으로 읽기, 읽기 전용) |
 
 이미 쓰는 포트라면 `-OpcUaPort 4841`(Linux는 `--opcua-port 4841`)처럼 바꿔 설치합니다.
 
@@ -77,7 +79,7 @@ sudo ./install.sh
 
 - [설치 안내](docs/ko/INSTALL_NATIVE.md): 포트, 인증서, 업그레이드, 지우기
 - [멈췄을 때](docs/ko/SERVICE_RECOVERY.md): 서비스가 멈추거나 업그레이드가 끊겼을 때
-- [AI 연동(MCP)](docs/ko/MCP.md): 토큰 만들기와 도구 목록
+- [AI 연동(MCP)](docs/ko/MCP.md): 토큰 만들기(화면 또는 명령), 인증서, 도구 목록
 
 ## 문의
 

@@ -9,7 +9,7 @@
 
 - [README](README.md): download, install, ports, MCP client configuration
 - [Install guide (Korean)](docs/ko/INSTALL_NATIVE.md): native install, upgrade, rollback, uninstall
-- [MCP tools (Korean)](docs/ko/MCP.md): token tool sets, dryRun, history, health, driver guide
+- [MCP tools (Korean)](docs/ko/MCP.md): make a token by command (`semantiq-api account mcp-token <name>`), trust the self-signed certificate, tool sets, dryRun, bulk history as CSV or Parquet (`GET /mcp/history`), health, driver guide
 - [Recovery (Korean)](docs/ko/SERVICE_RECOVERY.md): what to do when the service stops
 
 ## Optional

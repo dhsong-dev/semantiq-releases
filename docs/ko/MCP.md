@@ -6,15 +6,36 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 
 | 범위 | 도구 | 쓰는 곳 |
 |---|---|---|
-| 전체 (`full`) | 읽기 + 고치기 전부 | 기본. 이 설정 전에 만든 토큰도 전체 |
+| 전체 (`full`) | 읽기 + 고치기 전부. 태그 리스트를 계획 번호로 적용하는 도구만 「태그 구성」에 따로 | 기본. 이 설정 전에 만든 토큰도 전체 |
 | 태그 구성 (`tagSetup`) | 22개: 채널·디바이스 만들기, 태그 리스트를 계획으로 미리보고 적용하기, 적용 뒤 확인 | 태그 리스트를 넣어 등록시킬 AI. 아래 「태그 리스트 등록하기」 |
 | 읽기 전용 (`readOnly`) | 읽기 도구 전부 | 보기만 시킬 AI |
 | 요약 (소형 모델용, `compact`) | 12개, 설명 한 줄 | 로컬 소형 모델 |
 
 - 토큰 만들 때 「도구」에서 고릅니다. 목록의 「도구」 칸에서 언제든 바꿉니다(비밀값은 그대로). 바꾼 것은 설정 변경 이력에 남습니다.
+- 화면 없이(설치부터 AI에게 맡길 때): 서버 PC에서 아래 명령으로 만듭니다. 서버를 다시 켤 필요가 없습니다. 표준 출력에는 토큰만 나오고(한 번만, 저장하지 않음), 접속 방법은 표준 오류에 나옵니다. 구성 DB의 주인 계정만 실행할 수 있어 네트워크에서는 부를 수 없습니다. 만든 토큰은 화면 목록에 보이고 거기서 지웁니다.
+
+| 설치 형태 | 명령 (`--tools` 없으면 `full`, `--account` 없으면 `master`) |
+|---|---|
+| Linux 서비스 | `sudo -u semantiq env SEMANTIQ_INSTALL_KIND=systemd /opt/semantiq/semantiq-api account mcp-token claude --tools tagSetup` |
+| Windows 서비스 | 관리자 PowerShell: `$env:SEMANTIQ_INSTALL_KIND='windows-service'; & "$env:ProgramFiles\SemantiQ\semantiq-api.exe" account mcp-token claude --tools tagSetup` |
+| Docker | `docker exec -u semantiq <api 컨테이너> /app/semantiq-api account mcp-token claude --tools tagSetup` |
+
 - API: `POST /api/settings/mcp-tokens {name, profile}`, `PATCH /api/settings/mcp-tokens/{id} {profile}`.
 - 범위 밖 도구를 부르면 `Tool not in this token's set (compact): …`.
 - 요약 범위의 도구: `get_overview`, `search_tags`, `read_tag_values`, `query_history`, `list_active_alarms`, `alarm_history`, `get_device_diagnostics`, `health_list`, `health_alerts`, `health_source`, `health_loop_list`, `health_energy_list`.
+
+## 자체 서명 인증서로 접속하기
+
+AI 도구는 브라우저와 달리 경고를 넘길 수 없으므로 서버 인증서를 믿게 해야 합니다. 새 설치의 자체 서명 인증서에는 `localhost`, 서버 PC의 이름, 첫 시작 때의 IPv4 주소가 들어 있습니다. 그중 하나로 접속합니다.
+
+1. 인증서 받기: 설정 → 보안 → 「웹 인증서」 → 「인증서 내려받기」, 또는 서버 PC의 `<데이터 폴더>/web-tls/server.crt`(Linux 서비스 `/var/lib/semantiq/local/web-tls/server.crt`). 키 파일(`server.key`)은 복사하지 않습니다.
+2. Claude Code: `NODE_EXTRA_CA_CERTS=<받은 파일> claude`, 등록은 `claude mcp add --transport http semantiq https://<이름 또는 IP>:8443/mcp --header "Authorization: Bearer <토큰>"`
+
+`ERR_TLS_CERT_ALTNAME_INVALID`가 나오면 인증서에 그 이름이 없는 것입니다(IP가 바뀌었거나, 2026-12-30 전에 설치함). 「웹 인증서」 → 「자체 서명 이름」에 넣으면 인증서를 새로 만듭니다. 그러면 1부터 다시 합니다.
+
+## 라이선스와 남은 시간
+
+`get_overview`의 `license`에 라이선스가 있는지(`isLicensed`, `isTrial`, `expiresAt`), 없을 때 이번에 켠 뒤 남은 데모 시간(`demoRemainingSeconds`), 멈췄는지(`stopped`), 설명(`message`)이 있습니다. 데모 시간이 끝나 수집이 멈춘 뒤의 `query_history`는 이력이 없는 이유로 라이선스를 말합니다.
 
 ## 답의 크기
 
@@ -31,7 +52,7 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 | `get_config` (id 없이, 목록 영역) | 짧은 줄 50개, `count`(전체 수), `total`·`next`, 영역의 `note` | `limit`(최대 500), `offset` |
 | `get_hmi_guide` | 절 목록(1 KB 이하) | `topic`(예: `objects`, `iso`) 한 절, `topic: "all"` 전체 |
 | `list_config_areas` | `key`, `title`과 안 되는 작업만(`create`·`update`·`delete: false`, `single: true`) | `area` 주면 그 영역의 형식·주의점 |
-| `get_guide` (새 도구) | 안내 목록 | `topic`: `dashboard`(대시보드 문서 형식), `tag-changes`(`apply_tag_changes` 항목), `quality`(`reasonKind`) — 전에는 도구 설명에 있던 것 |
+| `get_guide` (새 도구) | 안내 목록 | `topic`: `dashboard`(대시보드 문서 형식), `tag-changes`(`apply_tag_changes` 항목), `quality`(`reasonKind`), `history`(이력을 파일·SQL로 많이 받기) — 전에는 도구 설명에 있던 것 |
 
 - `get_hmi_screen`·`delete_hmi_screen`은 `screenId`, `get_dashboard`·`delete_dashboard`는 `dashboardId`도 `id`로 받습니다.
 - 인자가 빠지거나 틀리면 오류 끝에 그 도구의 인자(`id(필수)` 등)와 모르는 인자를 붙입니다.
@@ -64,11 +85,28 @@ AI가 엑셀 같은 리스트를 읽어 태그를 만들 때는 이 범위의 �
 
 - 계획은 만든 토큰만, 미리본 뒤 30분 동안, 한 번만 적용할 수 있습니다. 서버를 다시 켜면 없어집니다. 그 사이 그 디바이스나 태그가 바뀌면 `PLAN_STALE`로 거절합니다.
 - 전부 저장되거나 하나도 저장되지 않습니다. 한 번에 2,000줄까지.
+- `semanticLabel`(뜻이 드러나는 이름), `normalMin`·`normalMax`(정상 범위)도 줄에 넣을 수 있습니다. 고칠 때 `normalMin: null`은 비우기입니다. 원본에 없는 값을 AI가 지어내지 않게 하십시오.
 - `direction`은 계획에 적어 둘 뿐 태그에 저장하지 않습니다. 「쓰기 허용」은 이 도구로 켤 수 없습니다.
 - 주소 겹침은 비트끼리, 워드끼리만 봅니다. 워드 태그와 그 워드의 비트 태그를 같이 두는 것은 흔한 방식이라 알리지 않습니다. 시뮬레이터로 도는 디바이스는 보지 않습니다.
 - `test_device_connection`, `browse_opcua_server`는 저장된 디바이스에만 접속합니다. 주소나 비밀번호를 인자로 받지 않습니다. 수집 중인 디바이스에는 따로 접속하지 않습니다(연결 수가 적은 PLC의 수집을 끊지 않게).
 
 **서버가 막지 못하는 것**: 사용자가 정말 보았는지는 서버가 알 수 없습니다. `expectedRowCount`와 `acknowledged`도 AI가 채우는 값이라 실수는 잡지만 일부러 건너뛰는 것은 못 막습니다. 주소와 타입이 형식에 맞아도 원본을 잘못 읽었을 수 있으므로 적용 뒤 값을 현장 값과 비교해야 합니다. 리스트의 내용은 AI 회사의 서버로 나갑니다 — 고객의 자료이면 먼저 고객의 동의를 받으십시오.
+
+## 태그의 뜻 (`search_tags`)
+
+AI가 값을 해석하려면 그 태그가 무엇인지 알아야 합니다. `search_tags`는 이름·주소·코드와 함께 설명, 의미 이름, 표시 이름에서도 찾습니다.
+
+| 항목 | 어디서 넣나 | 답에 나오는 곳 |
+|---|---|---|
+| `unit`, `description` | 태그 창, 리스트 등록 | 기본 답 |
+| `normalMin`·`normalMax` 정상 범위 | 태그 창 「스케일」의 「정상 범위」, 태그 표, CSV(`Normal Min`, `Normal Max`), 리스트 등록 | 기본 답 |
+| `semanticLabel` 의미 이름, `displayName` | 리스트 등록·고치기, CSV | `detail: true` |
+| `rangeMin`·`rangeMax` 값 범위(계기의 유효 범위) | 태그 창 | `detail: true` |
+| `equipment` `[{name, role}]` 어느 설비의 무엇인가 | 라이브러리의 설비 인스턴스(`save_config {area: "equipment-instances"}`), Health의 설비 | `detail: true` |
+
+- **정상 범위는 정보일 뿐입니다.** 벗어나도 알람이 나거나 값이 버려지지 않습니다. 알람은 알람 규칙으로, 튀는 값 버리기는 「범위 밖 값 거부」로 합니다.
+- `equipment`는 그 토큰의 계정이 볼 수 있는 것만 나옵니다. Health의 설비는 예지보전 라이선스가 있을 때 나옵니다. `health_source`의 `tags`는 그 설비가 쓰는 태그와 역할입니다.
+- SQL 접속의 `tags` 표에도 `description`, `semantic_label`, `normal_min`, `normal_max`가 나옵니다. 이력을 PostgreSQL에 저장하는 설치에서는 그 PostgreSQL의 `tags` 표에 설명과 정상 범위가 아직 들어가지 않습니다.
 
 ## 미리보기 후 저장 (`dryRun`)
 
@@ -129,6 +167,29 @@ AI가 엑셀 같은 리스트를 읽어 태그를 만들 때는 이 범위의 �
 `raw: true` 답 (`GET /api/historian/range/{tagId}`): `rows` 행 `[tagId, t, v, q]`, 요청한 태그 순서로 태그마다 오래된 것부터. 한도 안에서 끊고 `next.offset`을 줍니다. 그 태그의 디바이스를 볼 수 없으면 `refused`에 적습니다.
 
 이력 수정·삭제 도구는 없습니다.
+
+## 이력을 많이 받기 (파일·SQL, 2026-12-30부터)
+
+`query_history`의 원본 값은 한 번에 500줄쯤입니다. 1초마다 저장하는 태그의 한 달은 260만 줄이라, 그만큼은 파일이나 SQL로 받습니다. AI에게는 `get_guide {topic: "history"}`가 같은 내용을 알려 줍니다.
+
+**파일** — MCP와 같은 주소, 같은 토큰입니다. 토큰의 도구 범위와 상관없이 됩니다.
+
+```
+curl -H "Authorization: Bearer <토큰>" -o history.parquet \
+  "https://<서버>/mcp/history?tagIds=1,2&from=2026-12-01T00:00:00%2B09:00&to=2026-12-02T00:00:00%2B09:00&format=parquet"
+```
+
+| 인자 | 뜻 |
+|---|---|
+| `tagIds` | 태그 id를 쉼표로, 최대 500개 |
+| `from`, `to` | ISO 8601. 없으면 `to`는 지금, `from`은 `to`의 24시간 전 |
+| `format` | `csv`(기본) 또는 `parquet` |
+
+- 열은 `tag_id`, `ts`(UTC), `value`(없으면 빈칸·null), `quality`(Good, Uncertain, Bad)입니다. 태그 순서, 그 안에서 시간 순서입니다. 글자 값은 들어가지 않습니다.
+- 줄 수 제한이 없습니다. 읽으면서 보내므로 서버 메모리에 쌓지 않습니다. 도중에 읽기가 실패하면 연결을 끊어, 잘린 파일이 온전한 것처럼 끝나지 않습니다.
+- 볼 수 없는 태그와 없는 태그는 404(파일 없이 이유), 이력이 꺼졌거나 라이선스가 없으면 409와 이유입니다.
+
+**SQL** — PostgreSQL 방식의 읽기 전용 접속입니다. 켜져 있는지와 포트는 `get_overview`의 `sql`에 나옵니다. 사용자와 비밀번호는 웹 계정이고, **MCP 토큰으로는 접속할 수 없습니다.**
 
 ## Health
 

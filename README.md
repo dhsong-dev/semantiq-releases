@@ -1,7 +1,7 @@
 # SemantiQ
 
 **Industrial data platform in one native binary**: device connectivity (Modbus, OPC UA, Siemens S7,
-Mitsubishi MELSEC, LS XGT, KEYENCE, EtherNet/IP, BACnet, SNMP, MQTT and more), OPC UA server, historian, alarms, web HMI,
+Mitsubishi MELSEC, LS XGT, KEYENCE, EtherNet/IP, BACnet, SNMP, MQTT and more), OPC UA server, Asset Administration Shell (AAS), historian, alarms, web HMI,
 reports and asset health (predictive maintenance) — no Docker, no external database required.
 
 [한국어](README.ko.md)
@@ -63,6 +63,7 @@ briefly while the version changes.
 | 8080 | Web (redirects to HTTPS) |
 | 8443 | Web HTTPS (self-signed certificate until you install your own) |
 | 4840 | OPC UA server (off until you turn it on) |
+| 5434 | SQL access to the history over the PostgreSQL protocol (read-only) |
 
 Full guide (Korean): [docs/ko/INSTALL_NATIVE.md](docs/ko/INSTALL_NATIVE.md).
 When something stops: [docs/ko/SERVICE_RECOVERY.md](docs/ko/SERVICE_RECOVERY.md).
@@ -75,6 +76,14 @@ SemantiQ has a built-in MCP server at `POST /mcp`. Create a token in the web UI
 the web UI uses, so a token can do only what its account can. There is **no tool that writes
 values to field devices**; configuration changes are previewed first (`dryRun`) and deletes
 need `confirm`.
+
+A token can also be made on the server without the web UI. It is printed once:
+
+```sh
+sudo -u semantiq env SEMANTIQ_INSTALL_KIND=systemd /opt/semantiq/semantiq-api account mcp-token <name> --tools full
+```
+
+The Windows command is in [docs/ko/MCP.md](docs/ko/MCP.md).
 
 ```json
 {
@@ -90,9 +99,10 @@ need `confirm`.
 
 Tool reference (Korean): [docs/ko/MCP.md](docs/ko/MCP.md).
 
-Known limitations today: the token is created in the web UI (no command line yet); the default
-HTTPS certificate is self-signed, so an MCP client must trust it or you install a site certificate;
-tool descriptions are in Korean.
+The default HTTPS certificate is self-signed, and an MCP client must trust it. It names `localhost`,
+the computer and its IPv4 addresses at the first start. Copy `/var/lib/semantiq/local/web-tls/server.crt`
+(never `server.key`) to the client and start it with `NODE_EXTRA_CA_CERTS=<file>`, or install a site
+certificate. Tool descriptions are in Korean.
 
 ## Try it without a PLC
 
