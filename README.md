@@ -8,7 +8,7 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 
 > This repository holds **release builds and documentation only**. The source code is not public.
 > Licensing: see [LICENSE.md](LICENSE.md). Without a licence file every installation runs as a
-> full-featured **4-hour evaluation** (the clock starts again when the service restarts).
+> full-featured **2-hour evaluation** (the clock starts again when the service restarts).
 
 ## Download
 
