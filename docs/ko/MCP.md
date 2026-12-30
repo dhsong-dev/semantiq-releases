@@ -1,12 +1,13 @@
 # MCP (AI 연동)
 
-AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 읽고 고칩니다. 설정 → 사용자·권한 → 「AI 연동 (MCP)」(Admin). 도구는 모두 게이트웨이의 REST 경로를 그대로 부르므로, 토큰을 만든 계정이 화면에서 할 수 있는 것만 됩니다(메뉴 권한·라이선스 그대로).
+AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 읽고 고칩니다. 설정 → 외부 접속 → 「AI 연동 (MCP)」(Admin). 도구는 모두 게이트웨이의 REST 경로를 그대로 부르므로, 토큰을 만든 계정이 화면에서 할 수 있는 것만 됩니다(메뉴 권한·라이선스 그대로).
 
 ## 토큰의 도구 범위
 
 | 범위 | 도구 | 쓰는 곳 |
 |---|---|---|
 | 전체 (`full`) | 읽기 + 고치기 전부 | 기본. 이 설정 전에 만든 토큰도 전체 |
+| 태그 구성 (`tagSetup`) | 22개: 채널·디바이스 만들기, 태그 리스트를 계획으로 미리보고 적용하기, 적용 뒤 확인 | 태그 리스트를 넣어 등록시킬 AI. 아래 「태그 리스트 등록하기」 |
 | 읽기 전용 (`readOnly`) | 읽기 도구 전부 | 보기만 시킬 AI |
 | 요약 (소형 모델용, `compact`) | 12개, 설명 한 줄 | 로컬 소형 모델 |
 
@@ -32,18 +33,52 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 | `list_config_areas` | `key`, `title`과 안 되는 작업만(`create`·`update`·`delete: false`, `single: true`) | `area` 주면 그 영역의 형식·주의점 |
 | `get_guide` (새 도구) | 안내 목록 | `topic`: `dashboard`(대시보드 문서 형식), `tag-changes`(`apply_tag_changes` 항목), `quality`(`reasonKind`) — 전에는 도구 설명에 있던 것 |
 
-- tools/list: 전체 32,791 → 21,776 B, 읽기 전용 19,809 → 13,551 B, 요약 3,133 → 3,106 B. `query_history` 인자 추가 뒤(2026-12-14) 전체 22,258 B, 읽기 전용 14,033 B, 요약 3,186 B. 한도(22,400 / 14,200 / 3,300 B)를 넘으면 시험(`tools_list_stays_within_its_budget_per_tool_set`)이 실패합니다.
 - `get_hmi_screen`·`delete_hmi_screen`은 `screenId`, `get_dashboard`·`delete_dashboard`는 `dashboardId`도 `id`로 받습니다.
 - 인자가 빠지거나 틀리면 오류 끝에 그 도구의 인자(`id(필수)` 등)와 모르는 인자를 붙입니다.
+
+## AI가 바꾸지 않는 설정
+
+`save_config`는 아래를 거절하고 아무것도 저장하지 않습니다(「보안 설정은 AI가 바꾸지 않습니다 — …」). 빼고 보내면 지금 값이 유지됩니다.
+
+| 영역 | 항목 |
+|---|---|
+| `opcua-settings` | 접속 정책, 보안 정책, 보안 없음 허용, 모든 클라이언트 인증서 신뢰, 사용자 이름·비밀번호, 익명 쓰기 허용 |
+| `mqtt-publish` | 브로커의 사용자 이름·비밀번호·TLS, 비밀번호가 저장된 브로커의 주소 |
+| `mqtt-publish` | Sparkplug 「받는 쪽에서 값 쓰기 허용」(`allowCommands`) 켜기와 쓰기 계정(`commandAccount`). 장비에 값을 쓰게 하는 설정이라서입니다. 끄기는 됩니다(2026-12-22부터) |
+
+## 태그 리스트 등록하기 (「태그 구성」 범위)
+
+AI가 엑셀 같은 리스트를 읽어 태그를 만들 때는 이 범위의 토큰을 씁니다. AI가 미리보기에서 본 내용을 적용할 때 다시 적어 보내지 않고 **계획 번호**만 보내므로, 확인한 것과 저장되는 것이 같습니다.
+
+1. `preview_tag_import` — 리스트 전체를 검사합니다. 저장하지 않습니다. 줄마다 `sourceRow`(원본의 줄 번호)를 넣고, 등록하지 않는 줄은 `skippedRows`에 이유와 함께, 원본의 전체 줄 수는 `expectedRowCount`에 넣습니다. 모르는 타입은 `dataType: "unknown"`.
+2. AI가 `counts`와 `problems`를 사용자에게 보여 줍니다.
+3. `apply_tag_plan {planId}` — 저장합니다. 확인이 필요한 문제가 있었으면 그 `code`를 `acknowledged`에 넣습니다.
+4. `check_tag_readings {planId}` — 값이 읽히는지, 안 읽히면 왜인지 봅니다.
+
+고치기는 `preview_tag_update` → `apply_tag_plan`, 지우기는 `preview_tag_delete` → `apply_tag_delete {planId, confirm: true}`입니다. 지우기를 따로 둔 것은 AI 앱이 「지우는 도구」를 따로 물어볼 수 있게 하기 위해서입니다.
+
+| `problems`의 `level` | `code` |
+|---|---|
+| `block` (고쳐야 적용됨) | `ROW_COUNT_MISMATCH` 줄 수가 안 맞음, `MISSING_NAME`, `DUPLICATE_NAME`, `DATA_TYPE_UNKNOWN`, `BAD_DATA_TYPE`, `BAD_ADDRESS`, `MISSING_ADDRESS`, `UNKNOWN_FIELD`, `BAD_VALUE`, `DUPLICATE_SOURCE_ROW`, `MISSING_SOURCE_NUMBER`, `TAG_NOT_FOUND` 등 |
+| `confirm` (사용자가 괜찮다고 하면 적용됨) | `DUPLICATE_ADDRESS` 같은 주소, `OVERLAPPING_ADDRESS` 겹치는 주소(예: `D100`이 Float이면 `D101`과 겹침), `DIRECTION_UNKNOWN` 방향을 모름, `MISSING_SOURCE_ROW` 원본의 줄 번호가 빔 |
+
+- 계획은 만든 토큰만, 미리본 뒤 30분 동안, 한 번만 적용할 수 있습니다. 서버를 다시 켜면 없어집니다. 그 사이 그 디바이스나 태그가 바뀌면 `PLAN_STALE`로 거절합니다.
+- 전부 저장되거나 하나도 저장되지 않습니다. 한 번에 2,000줄까지.
+- `direction`은 계획에 적어 둘 뿐 태그에 저장하지 않습니다. 「쓰기 허용」은 이 도구로 켤 수 없습니다.
+- 주소 겹침은 비트끼리, 워드끼리만 봅니다. 워드 태그와 그 워드의 비트 태그를 같이 두는 것은 흔한 방식이라 알리지 않습니다. 시뮬레이터로 도는 디바이스는 보지 않습니다.
+- `test_device_connection`, `browse_opcua_server`는 저장된 디바이스에만 접속합니다. 주소나 비밀번호를 인자로 받지 않습니다. 수집 중인 디바이스에는 따로 접속하지 않습니다(연결 수가 적은 PLC의 수집을 끊지 않게).
+
+**서버가 막지 못하는 것**: 사용자가 정말 보았는지는 서버가 알 수 없습니다. `expectedRowCount`와 `acknowledged`도 AI가 채우는 값이라 실수는 잡지만 일부러 건너뛰는 것은 못 막습니다. 주소와 타입이 형식에 맞아도 원본을 잘못 읽었을 수 있으므로 적용 뒤 값을 현장 값과 비교해야 합니다. 리스트의 내용은 AI 회사의 서버로 나갑니다 — 고객의 자료이면 먼저 고객의 동의를 받으십시오.
 
 ## 미리보기 후 저장 (`dryRun`)
 
 | 도구 | 기본 |
 |---|---|
 | `apply_tag_changes` | 미리보기 |
+| `create_channel`, `create_device`, `update_device` | 미리보기 (2026-12-30부터) |
+| `save_config` 모든 영역 | 미리보기 (2026-12-30부터) |
 | `save_hmi_screen` | 미리보기 (2026-12-14부터) |
 | `save_dashboard` | 미리보기 (2026-12-14부터) |
-| `save_config` 영역 `hmi-screens`, `dashboards` | 미리보기 (2026-12-14부터) |
 
 1. 도구를 `dryRun` 없이 부릅니다 → 저장하지 않고 미리보기를 받습니다: `action`(`create`·`update`·`unchanged`), 바뀌는 칸 `fields`, 오브젝트·패널의 `added`·`removed`·`changed`(id, 종류, 이름; 목록은 40개까지, 넘으면 `more`), 제어 조건이 바뀌면 `controlConditionChanged`.
 2. AI가 미리보기를 사용자에게 보여 줍니다.
@@ -53,6 +88,10 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 - 미리보기는 저장도, 설정 변경 이력도 남기지 않습니다.
 - REST: `PUT /api/hmi/screens/{id}?dryRun=true`, `PUT /api/v2/dashboards/{id}?dryRun=true`. 웹 화면의 저장은 그대로입니다.
 - 이전처럼 바로 저장하던 스크립트는 `dryRun: false`를 붙여야 합니다.
+- `create_channel`·`create_device`·`update_device`와 `save_config`의 나머지 영역은 지금 값과 보낸 값의 비교(`fields`)만 보여 줍니다. 권한·값 검사는 저장할 때 합니다. 보낸 문서에 없는 칸은 `leftOut`, 디바이스를 고칠 때 수집이 멈추거나 다시 접속하면 `impact`에 적힙니다.
+- 고치는 도구는 모르는 인자를 거절합니다(전에는 말없이 무시). `settings`·`changes`의 모르는 칸도 거절합니다.
+
+`apply_tag_changes`는 2026-12-30부터 다음을 거절하고, 틀린 줄을 한꺼번에 모두 알려 줍니다: 모르는 칸(`datatype` → 「'dataType'?」), 새 태그의 `dataType` 누락, 값의 형식 오류, `isWritable: true`(「쓰기 허용」은 사람이 화면에서), `confirm: true` 없는 지우기. 전에는 `datatype`처럼 잘못 적은 칸을 버리고 Float로 저장했습니다. 미리보기의 줄마다 이름·주소·타입과, 같은 주소를 읽는 다른 태그(`warnings`)가 나옵니다.
 
 ## 알람 이력 (`alarm_history`)
 
@@ -103,7 +142,7 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 | `health_energy_list` | 에너지 분석마다 회차 수, 기준(중앙값), 기준 초과 회차, 마지막 회차의 기준 대비 %, 동시 가열·냉각 % |
 | `health_energy_detail` | 분석 하나(`studyId` 또는 `name`, `days`, `limit` 기본 20): 기준·상한, 최근 회차, 동시 가열·냉각 |
 
-- AI 참고 의견(PDM.md 4.2)이 켜져 있고 의견이 있으면 `health_alerts`·`health_source`의 알림, `health_loop_detail`, `health_energy_detail`에 `aiOpinion`이 붙습니다: `class`·`className`, 근거 `lines`(최대 3줄, 줄마다 300자), `numbersNotInFacts`, `model`, `at`, `referenceOnly: true`. 의견이 없었던 요청은 `status`만(`format`·`timeout`·`unreachable`·`skipped` 등). 모델 원문·사실표는 넣지 않습니다. 의견을 요청하는 MCP 도구는 없습니다(LLM 호출은 화면의 「의견 요청」이나 자동 요청 설정만).
+- AI 참고 의견이 켜져 있고 의견이 있으면 `health_alerts`·`health_source`의 알림, `health_loop_detail`, `health_energy_detail`에 `aiOpinion`이 붙습니다: `class`·`className`, 근거 `lines`(최대 3줄, 줄마다 300자), `numbersNotInFacts`, `model`, `at`, `referenceOnly: true`. 의견이 없었던 요청은 `status`만(`format`·`timeout`·`unreachable`·`skipped` 등). 모델 원문·사실표는 넣지 않습니다. 의견을 요청하는 MCP 도구는 없습니다(LLM 호출은 화면의 「의견 요청」이나 자동 요청 설정만).
 - Health 메뉴 보기 권한이 있어야 합니다(기본: Viewer 이상).
 - 예지보전 모듈 라이선스가 없으면 「예지보전 모듈 라이선스 없음」(Health 화면과 같음).
 - 루프·에너지 상세 도구는 그 자리에서 기록을 읽어 평가합니다(화면의 행을 연 것과 같음). 게이트웨이 부하가 높으면 「게이트웨이 부하」로 거절합니다. 진단·비교만 하며 기기에 쓰지 않습니다.
@@ -127,14 +166,14 @@ AI 도구(Claude Code, Claude Desktop 등)가 `POST /mcp`로 게이트웨이를 
 
 ## 채널·디바이스·태그 만들기 (`get_driver_guide`)
 
-AI가 채널부터 태그까지 만들 때 읽는 안내입니다. 내용은 `crates/semantiq-api/src/driver_guide.json`이고, 예시 주소는 각 드라이버의 주소 검사를 통과하는지 시험으로 확인합니다.
+AI가 채널부터 태그까지 만들 때 읽는 안내입니다.
 
 | 호출 | 답 |
 |---|---|
 | `get_driver_guide` | 만드는 순서, 공통 디바이스·태그 필드, 자료형, 드라이버 16개 목록 |
 | `get_driver_guide {driver: "SIEMENS_S7"}` | 접속 주소 형식, 디바이스 설정 항목(기본값·선택값), 태그 주소 형식과 예, 틀리기 쉬운 주소, 주의점 |
 
-순서: `get_driver_guide` → `create_channel` → `create_device`(드라이버 전용 설정은 `settings.driverProperties`) → `apply_tag_changes`(미리보기 후 적용).
+순서: `get_driver_guide` → `create_channel` → `create_device`(드라이버 전용 설정은 `settings.driverProperties`) → `apply_tag_changes`(미리보기 후 적용), 「태그 구성」 토큰이면 `preview_tag_import` → `apply_tag_plan`.
 
 - `create_channel`은 모르는 `driverKey`를 거절합니다(전에는 말없이 시뮬레이터 채널이 생김).
 - 태그 저장 때 주소 검사: Modbus, S7, OPC UA, LS, EtherNet/IP, BACnet, MQTT, MELSEC(시리즈·프레임 기준), KEYENCE(기종 기준, 기종 미지정이면 어느 기종으로도 못 읽는 주소만 거절), 사용자 정의 프로토콜(「트랜잭션이름.칸」 형식만).

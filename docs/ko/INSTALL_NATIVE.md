@@ -17,7 +17,7 @@ Docker를 쓸 수 없는 현장용입니다. 실행 파일 하나(`semantiq-api`
 2. `sha256sum -c SHA256SUMS-<버전>.txt --ignore-missing` → `OK`.
 3. `tar xzf semantiq-<버전>-linux-x86_64.tar.gz && cd semantiq-<버전>-linux-x86_64`
 4. `sudo ./install.sh` → 마지막에 `running`, 웹 주소, OPC UA 주소, 인증서 지문, 첫 master 비밀번호(새 설치만, 화면에 한 번)가 나옵니다.
-5. 브라우저로 `https://<PC IP>:8443` → 자체 서명 경고를 넘기고 `master`로 로그인한 뒤 비밀번호를 바꿉니다. 놓쳤으면 `sudo cat /etc/semantiq/master-password.txt`.
+5. 브라우저로 `https://<PC IP>:8443` → 자체 서명 경고를 넘기면 새 설치는 로그인 없이 전체 권한으로 열립니다. 납품 전에 설정 → 메뉴·권한 → 「로그인」을 「로그인 강제」로 바꾸고, 첫 비밀번호로 `master`에 로그인해 비밀번호를 바꿉니다. 놓쳤으면 `sudo cat /etc/semantiq/master-password.txt`. 잊은 비밀번호는 `semantiq-api account reset-password master`로 재설정합니다.
 
 포트 바꾸기: `--http-port`, `--https-port`(0 = HTTPS 끔), `--opcua-port`, `--sqlgate-port`. 예: `sudo ./install.sh --opcua-port 4841`. 주어진 값만 `/etc/semantiq/semantiq.env`의 해당 줄(`API_BIND`의 포트, `SEMANTIQ_HTTPS_PORT`, `SEMANTIQ_OPCUA_PORT`, `SEMANTIQ_SQLGATE_PORT`)에 씁니다. 올리기에서도 주어진 것만 바꾸고 이전 파일은 `semantiq.env.bak`에 남깁니다. 웹 화면(설정 → OPC UA 「수신 주소」, SQL 접속 「포트」)에서 바꾼 OPC UA·SQL 접속 포트도 쓰입니다(재시작 뒤에도 유지). 그 뒤 설치 프로그램이나 트레이로 `SEMANTIQ_OPCUA_PORT`·`SEMANTIQ_SQLGATE_PORT`를 바꾸면 그 값이 다시 우선입니다. Docker 설치는 예전처럼 환경 변수가 우선입니다. 1024보다 작은 포트는 §1.4.
 
@@ -29,13 +29,16 @@ HTTPS 자체 서명 이름: `--tls-names 호스트명,IP` → `SEMANTIQ_TLS_NAME
 
 | 무엇 | 위치 | 주인·권한 |
 |---|---|---|
-| 프로그램, 웹 | `/opt/semantiq` | root, 서비스는 읽기만 |
+| 프로그램, 웹 | `/opt/semantiq/versions/<판>/` (판마다 폴더 하나, 서비스 유닛이 그중 하나를 가리킴) | root, 서비스는 읽기만 |
+| 쓰는 중인 판으로 가는 링크 | `/opt/semantiq/semantiq-api`, `web`, `share`, `VERSION` … | root |
 | 데이터(구성 DB, 기록, 인증서, 라이선스) | `/var/lib/semantiq` | `semantiq:semantiq` 0750 |
 | 설정 | `/etc/semantiq/semantiq.env`, `ingestion.toml` | `root:semantiq` 0640 |
 | 첫 master 비밀번호 | `/etc/semantiq/master.env`, `master-password.txt` | `root:root` 0600 (systemd가 읽어 넘김) |
 | 서비스 | `/etc/systemd/system/semantiq.service` | 고칠 것은 `systemctl edit semantiq` |
 | 로그 | journald | `journalctl -u semantiq -f` |
-| 이전 판 | `/opt/semantiq/rollback` | 올릴 때마다 바뀜 |
+| 이전 판 | `/opt/semantiq/versions/` 안에 최근 2개 | 오래된 것부터 지움 |
+| 올리기 기록 | `/opt/semantiq/upgrade/` (`state.json`, `log.txt`) | root |
+| 올리기 전 구성 DB 사본 | `/etc/semantiq/upgrade-backup/` | root만, 최근 4개 |
 
 설정값(포트, HTTPS, 시간대 등)은 `semantiq.env`에서 바꿉니다. `systemctl edit`의 `Environment=`는 `semantiq.env`에 있는 값을 덮지 못합니다(systemd 규칙). 바꾼 뒤 `sudo systemctl restart semantiq`.
 
@@ -72,12 +75,12 @@ HTTPS 자체 서명 이름: `--tls-names 호스트명,IP` → `SEMANTIQ_TLS_NAME
 
 ### 1.6 올리기·되돌리기
 
-1. 새 묶음을 풀고 `sudo ./install.sh`. 데이터·설정은 그대로, 이전 판은 `/opt/semantiq/rollback`으로 갑니다.
-2. 새 판이 120초 안에 응답하지 않으면 **자동으로 이전 판을 되돌려 놓고** 실패로 끝납니다(실패한 파일은 `/opt/semantiq/failed`).
-3. 올리기가 중간에 끝나도(오류, Ctrl+C, SSH 끊김, kill) 서비스를 멈춘 채 두지 않습니다. 파일을 바꾸기 전이면 그대로 다시 켜고, 바꾸던 중이나 뒤면 이전 판을 되돌려 놓고 켭니다. 기록은 `journalctl -t semantiq-install`.
-4. 손으로 되돌리기: `sudo /opt/semantiq/share/install.sh --rollback`. 멈췄을 때의 순서는 [SERVICE_RECOVERY.md](SERVICE_RECOVERY.md).
+1. 새 묶음을 풀고 `sudo ./install.sh`. 서비스가 도는 동안 새 판을 자기 폴더에 통째로 복사하고 해시를 확인합니다. 그다음 서비스를 멈추고, 구성 DB를 복사하고, 유닛이 가리키는 폴더를 새 판으로 바꾸고, 켭니다.
+2. 새 판이 120초 안에 응답하지 않으면 **자동으로 이전 판과 올리기 전 구성 DB로 되돌리고** 실패로 끝납니다. 새 판이 쓰던 DB는 `upgrade-backup/…-failed`에 남습니다.
+3. 1의 멈춤부터는 이 창이 아니라 따로 뜬 유닛 `semantiq-upgrade`가 합니다. **창을 닫거나 SSH가 끊겨도 계속됩니다.** 정전이나 강제 종료로 끊기면 같은 유닛이 부팅 때(또는 30초 뒤) 다시 떠서 끝내거나 되돌리고, 스스로 없어집니다. 상태는 `sudo /opt/semantiq/semantiq-api setup status`, 기록은 `journalctl -u semantiq-upgrade`.
+4. 손으로 되돌리기: `sudo /opt/semantiq/share/install.sh --rollback`. 구성 DB는 지금 것을 그대로 씁니다(그 직전 사본은 `upgrade-backup/`에). 멈췄을 때의 순서는 [SERVICE_RECOVERY.md](SERVICE_RECOVERY.md).
 
-데이터 형식이 바뀐 판에서 예전 판으로 내릴 때의 주의는 UPGRADE.md §4와 같습니다.
+화면에서 올리기: 설정 → 서버 상태 → 「업데이트」(인터넷 필요). 1부터 3까지를 같은 방식으로 합니다. 설치기가 `semantiq-update.path`, `semantiq-update.service`를 만들어 둡니다.
 
 ### 1.7 지우기
 
@@ -90,7 +93,7 @@ HTTPS 자체 서명 이름: `--tls-names 호스트명,IP` → `SEMANTIQ_TLS_NAME
 
 OPC UA 인증서(지문), 설정, 기록, 라이선스가 그대로 옮겨집니다. 라이선스의 PC 지문은 구성 DB에 든 설치 ID로 만들므로 바뀌지 않습니다(§3.2).
 
-1. UPGRADE.md §1의 백업을 받습니다.
+1. 설정 → 백업·변경 이력에서 구성 백업을 받습니다.
 2. 새 묶음을 풀고:
    - Linux 설치 묶음(`/opt/semantiq`): `sudo ./share/migrate-from-docker.sh --from /opt/semantiq`
    - 이름 있는 볼륨(`docker-compose.one.yml`): `sudo ./share/migrate-from-docker.sh --local semantiq-core_local-store --historian semantiq-core_historian-data`
@@ -103,7 +106,7 @@ OPC UA 인증서(지문), 설정, 기록, 라이선스가 그대로 옮겨집니
 
 ### 1.9 glibc 빌드와 musl 빌드
 
-기본은 glibc 빌드입니다. 결과 비교는 SERVING.md §12.10. musl 빌드는 glibc 2.34보다 오래된 PC(예: Debian 11, Ubuntu 20.04, CentOS 7)에서만 씁니다.
+기본은 glibc 빌드입니다. musl 빌드는 glibc 2.34보다 오래된 PC(예: Debian 11, Ubuntu 20.04, CentOS 7)에서만 씁니다.
 
 ## 2. Windows 서비스
 
@@ -111,8 +114,8 @@ OPC UA 인증서(지문), 설정, 기록, 라이선스가 그대로 옮겨집니
 
 1. zip을 풀고, 그 폴더에서 **관리자 PowerShell**을 엽니다.
 2. `powershell -ExecutionPolicy Bypass -File .\install.ps1` (방화벽 규칙까지: `-Firewall`)
-3. 마지막에 `running`, 웹·OPC UA 주소(설정의 포트), 인증서 지문, 첫 master 비밀번호(새 설치만), 트레이 안내 두 줄이 나옵니다. 브라우저로 `https://localhost:8443`. 비밀번호를 놓쳤으면 관리자로 `%ProgramData%\SemantiQ\config\master-password.txt`.
-4. 트레이는 설치기가 띄우지 않습니다. 시작 메뉴 「SemantiQ 상태」로 엽니다. Windows 11은 새 아이콘을 작업 표시줄 「^」 안에 숨기므로, 꺼내 두려면 끌어서 옮깁니다.
+3. 마지막에 `running`, 웹·OPC UA 주소(설정의 포트), 인증서 지문, 첫 master 비밀번호(새 설치만), 트레이 안내 두 줄이 나옵니다. 브라우저로 `https://localhost:8443`. 비밀번호를 놓쳤으면 시작 메뉴 「SemantiQ 초기 비밀번호」(관리자 확인 뒤 메모장) 또는 관리자로 `%ProgramData%\SemantiQ\config\master-password.txt`. 잊은 비밀번호는 `semantiq-api account reset-password master`로 재설정합니다.
+4. 트레이는 설치기가 지금 띄우지는 않고, 다음 로그인부터 모든 사용자에게 저절로 뜹니다(끄기: `-NoTrayAtLogon`). 바로 보려면 시작 메뉴 「SemantiQ 상태」로 엽니다. Windows 11은 새 아이콘을 작업 표시줄 「^」 안에 숨기므로, 꺼내 두려면 끌어서 옮깁니다.
 
 HTTPS 자체 서명 이름: `-TlsNames "호스트명,IP"` → `SEMANTIQ_TLS_NAMES`(포트와 같은 방식, §3.0).
 
@@ -126,11 +129,14 @@ OPC UA 서버는 새 설치에서 꺼져 있습니다. 설정 → OPC UA에서 �
 
 | 무엇 | 위치 | 권한 |
 |---|---|---|
-| 프로그램, 웹 | `%ProgramFiles%\SemantiQ` | 기본(사용자 읽기) |
+| 프로그램, 웹 | `%ProgramFiles%\SemantiQ\versions\<판>\` (판마다 폴더 하나, 서비스가 그중 하나를 가리킴) | 기본(사용자 읽기) |
+| 쓰는 중인 판으로 가는 링크, 트레이 | `%ProgramFiles%\SemantiQ\semantiq-api.exe`, `install.ps1`, `VERSION` …, `semantiq-tray.exe`(실제 파일) | 기본(사용자 읽기) |
 | 데이터 | `%ProgramData%\SemantiQ\data` | Administrators, SYSTEM, `NT SERVICE\SemantiQ`만 |
 | 설정 | `%ProgramData%\SemantiQ\config\semantiq.env`, `ingestion.toml` | 서비스는 읽기만 |
 | 로그 | `%ProgramData%\SemantiQ\logs\semantiq.log` (10 MB × 6) | 시작·정지·치명 오류는 이벤트 뷰어 → 응용 프로그램(원본 `SemantiQ`) |
-| 이전 판 | `%ProgramFiles%\SemantiQ\rollback` | |
+| 이전 판 | `%ProgramFiles%\SemantiQ\versions\` 안에 최근 2개 | |
+| 올리기 기록 | `%ProgramFiles%\SemantiQ\upgrade\` (`state.json`, `log.txt`) | 관리자만 씀 |
+| 올리기 전 구성 DB 사본 | `%ProgramData%\SemantiQ\config\upgrade-backup\` | 설정과 같음, 최근 4개 |
 
 ### 2.3 서비스 계정과 복구
 
@@ -155,11 +161,15 @@ OPC UA 서버는 새 설치에서 꺼져 있습니다. 설정 → OPC UA에서 �
 | 되돌리기 | `& "$env:ProgramFiles\SemantiQ\install.ps1" -Rollback` |
 | 지우기 | `& "$env:ProgramFiles\SemantiQ\uninstall.ps1"` (데이터 유지), `-Purge`면 데이터까지 |
 
-올리기는 새 판을 먼저 `.staging\`에 복사해 두고, 서비스는 파일을 바꾸는 동안만 멈춥니다. 오류나 Ctrl+C로 중간에 끝나도 이전 판을 되돌려 놓고 켭니다. **PowerShell 창을 닫으면** 이 처리가 돌지 못하므로, 끝날 때까지 창을 닫지 마십시오. 닫혔다면 [SERVICE_RECOVERY.md](SERVICE_RECOVERY.md) §2.1입니다.
+올리기는 서비스가 도는 동안 새 판을 자기 폴더에 통째로 복사하고 해시를 확인합니다. 그 뒤(서비스 멈춤, 구성 DB 복사, 서비스가 가리키는 판 바꾸기, 켜기)는 이 창이 아니라 예약 작업 `SemantiQ Upgrade`(SYSTEM)가 합니다. **PowerShell 창을 닫아도 계속됩니다.** 정전이나 강제 종료로 끊기면 같은 작업이 부팅 때(또는 5분 안에) 다시 떠서 끝내거나 되돌리고, 스스로 없어집니다. 상태: `& "$env:ProgramFiles\SemantiQ\semantiq-api.exe" setup status`. 새 판이 응답하지 않으면 이전 판과 올리기 전 구성 DB로 되돌립니다. 손으로 되돌릴 때는 구성 DB를 지금 것 그대로 씁니다.
 
-올리기 중 트레이: 설치기가 `semantiq-tray.exe --quit`로 닫습니다(5초 안에 안 닫히면 강제 종료). 다시 띄우지 않으므로 끝나면 시작 메뉴 「SemantiQ 상태」로 엽니다.
+화면에서 올리기: 설정 → 서버 상태 → 「업데이트」(인터넷 필요). 설치기가 예약 작업 `SemantiQ Update`(SYSTEM)를 만들어 둡니다.
 
-### 2.6 Docker에서 옮기기 (손으로, 확인 전)
+올리기 중 트레이: 닫지 않습니다. 파일은 새 판으로 바뀌고, 떠 있던 아이콘은 닫았다 다시 열거나 다음에 로그인할 때 새 판이 됩니다.
+
+이전 방식(파일이 `%ProgramFiles%\SemantiQ`에 바로 있는 설치)에서 처음 올릴 때는 옛 파일을 `versions\`로 복사해 되돌릴 판으로 두고, 새 판이 응답한 뒤 옛 자리를 링크로 바꿉니다. Linux도 같습니다.
+
+### 2.6 Docker에서 옮기기 (손으로)
 
 Docker 설치기(`install-windows.ps1`)도 `C:\ProgramData\SemantiQ`를 씁니다. 그 폴더에 `docker-compose.yml`이 있으면 `install.ps1`이 멈춥니다.
 
@@ -173,7 +183,7 @@ Docker 설치기(`install-windows.ps1`)도 `C:\ProgramData\SemantiQ`를 씁니�
 
 ### 2.7 트레이 아이콘
 
-시작 메뉴 「SemantiQ 상태」(`semantiq-tray.exe`)를 실행하면 알림 영역에 SemantiQ 로고가 생깁니다. 정상이면 로고만 보입니다. 오른쪽 아래 노란 점은 서비스는 응답하지만 이상(수집 정지, 기능 줄 노랑·빨강), 빨간 점은 서비스 꺼짐 또는 응답 없음입니다. 클릭하면 서비스 상태와 기능별 줄(수집, 이력 저장, 알람, OPC UA 서버, 웹 화면, MQTT 발행, SQL 접속, DB 아카이브), 라이선스, 버전, 최근 로그(관리자만)를 보여 줍니다. 줄의 점은 회색 정상, 노랑 이상, 빨강 멈춤(켜져 있어야 함), 속 빈 고리 사용 안 함입니다. 기능별 줄은 이 PC의 트레이에만 나옵니다. 예전 버전 서비스나 Docker 설치는 수집·OPC UA·웹 화면 줄만 채우고 나머지는 「—」입니다. 오른쪽 클릭 메뉴로 웹 화면 열기, 서비스 시작·정지·재시작(UAC 확인), 접속 범위, 포트 변경, 로그 폴더 열기를 합니다. 로그인 시 자동 실행은 `install.ps1 -TrayAtLogon`으로만 켭니다. 일반 사용자는 `semantiq.env`를 읽지 못하므로 서비스 프로세스가 연 포트에서 웹 주소를 찾습니다(HTTPS 우선). 찾은 주소는 기억해 두고, 서비스가 다시 시작되거나 응답이 없을 때만 다시 찾습니다. 찾지 못하면 8443, 8080 순으로 봅니다. 콘솔 확인: `& "$env:ProgramFiles\SemantiQ\semantiq-tray.exe" --status | Out-Host`.
+시작 메뉴 「SemantiQ 상태」(`semantiq-tray.exe`)를 실행하면 알림 영역에 SemantiQ 로고가 생깁니다. 오른쪽 아래 녹색 점은 정상 동작, 노란 점은 서비스는 응답하지만 이상(수집 정지, 기능 줄 노랑·빨강), 빨간 점은 서비스 꺼짐 또는 응답 없음입니다. 클릭하면 서비스 상태와 기능별 줄(수집, 이력 저장, 알람, OPC UA 서버, 웹 화면, MQTT 발행, SQL 접속, DB 아카이브), 라이선스, 버전, 최근 로그(관리자만)를 보여 줍니다. 줄의 점은 녹색 정상 동작, 노랑 이상, 빨강 멈춤(켜져 있어야 함), 속 빈 고리 사용 안 함입니다. 기능별 줄은 이 PC의 트레이에만 나옵니다. 예전 버전 서비스나 Docker 설치는 수집·OPC UA·웹 화면 줄만 채우고 나머지는 「—」입니다. 오른쪽 클릭 메뉴로 웹 화면 열기, 서비스 시작·정지·재시작(UAC 확인), 접속 범위, 포트 변경, 로그 폴더 열기를 합니다. 로그인할 때마다 저절로 뜹니다(시작프로그램 바로 가기). 사용자마다 트레이 메뉴 「자동 실행」 → 「로그인할 때 트레이 실행」으로 끄고 켭니다(관리자 권한 없음, 작업 관리자 「시작 앱」과 같은 설정). 같은 메뉴의 「Windows 시작 시 서비스 실행」은 서비스 시작 유형을 자동(지연 시작)과 수동 사이에서 바꿉니다(UAC). 설치할 때부터 트레이 자동 실행을 빼려면 `install.ps1 -NoTrayAtLogon`. 일반 사용자는 `semantiq.env`를 읽지 못하므로 서비스 프로세스가 연 포트에서 웹 주소를 찾습니다(HTTPS 우선). 찾은 주소는 기억해 두고, 서비스가 다시 시작되거나 응답이 없을 때만 다시 찾습니다. 찾지 못하면 8443, 8080 순으로 봅니다. 콘솔 확인: `& "$env:ProgramFiles\SemantiQ\semantiq-tray.exe" --status | Out-Host`.
 
 웹 화면 접속 범위 바꾸기: 아이콘 오른쪽 클릭 → 「접속 범위」 → 「이 PC만」 또는 「외부 접속 허용」 → 확인 → UAC 허용. 「이 PC만」은 `semantiq.env`의 `API_BIND`를 `127.0.0.1:<포트>`로 바꾸고 웹 포트(HTTP, HTTPS) 방화벽 규칙을 지웁니다. 「외부 접속 허용」은 `0.0.0.0:<포트>`로 바꾸고 같은 이름(`SemantiQ TCP <포트>`)의 규칙을 만듭니다. 두 경우 모두 `SEMANTIQ_WEB_BIND_FROM_ENV=1`을 넣어 설정 파일이 바인드 주소를 정하게 합니다. 이후 웹 설정 → 보안 「웹 바인드 주소」는 잠기고 쓰이지 않습니다(되돌리려면 그 줄을 지우고 서비스 재시작). 바뀌면 실행 중인 서비스를 재시작합니다. 이전 파일은 `semantiq.env.bak`에 남습니다. OPC UA 규칙은 그대로 둡니다(이 전환은 웹 포트만 다룹니다). 창의 「웹 화면」 줄은 포트와 접속 범위입니다. 범위는 서버가 실제로 연 주소(`/api/health/detail`의 `webScope`)이고, 서버 응답에 없으면 설정 파일, 둘 다 없으면 「확인 불가」입니다.
 
@@ -190,15 +200,13 @@ Docker 설치기(`install-windows.ps1`)도 `C:\ProgramData\SemantiQ`를 씁니�
 
 Docker 설치: 서비스가 없고 Docker에 `semantiq-core` 프로젝트가 있으면 트레이가 그 묶음을 보여 줍니다. 「서비스」 줄은 「Docker · 실행 중」, 「Docker · 정지」, 「Docker 꺼짐」(Docker Desktop이 응답 없음)입니다. 시작·정지·재시작은 `docker compose -p <프로젝트> start|stop|restart`로 하고 UAC를 묻지 않습니다. 상태는 `docker compose ps`로 15초마다, 최근 로그는 창이 열려 있을 때만 `docker compose logs --tail 10 api`(5초마다), 주소는 묶음이 연 포트(proxy 80, api 8443·8080 순)입니다. 「접속 범위」는 쓰지 않습니다(포트는 compose 파일이 정함). 둘 다 있으면 메뉴 「대상」에서 고르고, 고른 값은 `HKCU\Software\SemantiQ\Tray`의 `Target`에 남습니다. 직접 정하기: `semantiq-tray.exe --target docker --project <이름>`.
 
-Windows에서 실제로 확인한 것은 아직 없습니다. 시험 PC에서 WINDOWS_SERVICE_TEST.md를 따라 확인합니다.
-
 ## 3. 공통
 
 ### 3.0 HTTPS 경고 없애기
 
 고객 IT 인증서가 있을 때:
 
-1. 웹 설정 → 보안·접속 → 「웹 인증서」(Admin)
+1. 웹 설정 → 보안 → 「웹 인증서」(Admin)
 2. 인증서 파일(`.crt`·`.cer`·`.pem`)과 키 파일(`.key`, 암호 없는 PEM) 선택 → 「인증서 올리기」
 3. 브라우저 새로고침 → 주소창 경고 없음 확인. 재시작 없음. 되돌리기: 「올린 인증서 삭제」
 
@@ -226,8 +234,6 @@ Windows에서 실제로 확인한 것은 아직 없습니다. 시험 PC에서 WI
 ### 3.2 라이선스 PC 지문
 
 지문은 구성 DB(`semantiq-local.db`)에 처음 만든 설치 ID로 계산합니다. 호스트 이름, MAC, 하드웨어를 쓰지 않으므로 Docker에서 같은 PC의 네이티브로 옮겨도(DB를 그대로 복사하면) 바뀌지 않습니다. 단 `.env`에 `DATAFLUX_HOST_ID`/`DATAFLUX_MACHINE_ID`를 넣어 쓰던 설치는 같은 값을 `semantiq.env`에 넣어야 같습니다.
-
-확인(2026-12-04): `semantiq/api:latest`로 만든 Docker 데이터(태그 100개 × 100 ms를 90초 기록)를 Debian 12 systemd로 옮긴 뒤 OPC UA 지문, 라이선스 지문·요청 코드, 태그 124개, 태그 10개의 1초 기록 90칸이 모두 같았습니다. 키 파일은 `semantiq` 0600.
 
 ### 3.3 자체 감시
 

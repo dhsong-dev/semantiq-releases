@@ -1,7 +1,7 @@
 # SemantiQ
 
 **Industrial data platform in one native binary**: device connectivity (Modbus, OPC UA, Siemens S7,
-Mitsubishi MELSEC, LS XGT, BACnet, SNMP, MQTT and more), OPC UA server, historian, alarms, web HMI,
+Mitsubishi MELSEC, LS XGT, KEYENCE, EtherNet/IP, BACnet, SNMP, MQTT and more), OPC UA server, historian, alarms, web HMI,
 reports and asset health (predictive maintenance) — no Docker, no external database required.
 
 [한국어](README.ko.md)
@@ -9,6 +9,7 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 > This repository holds **release builds and documentation only**. The source code is not public.
 > Licensing: see [LICENSE.md](LICENSE.md). Without a licence file every installation runs as a
 > full-featured **2-hour evaluation** (the clock starts again when the service restarts).
+> A 30-day trial licence is available on request: contact@dxdy.kr.
 
 ## Download
 
@@ -37,12 +38,12 @@ cd semantiq-<version>-linux-x86_64
 sudo ./install.sh                 # --opcua-port 4841 etc. when a port is taken
 ```
 
-Windows (administrator PowerShell, from the unpacked folder; keep the window open until it finishes):
+Windows (administrator PowerShell, from the unpacked folder):
 
 ```powershell
 Expand-Archive semantiq-<version>-windows-x86_64.zip .
 cd semantiq-<version>-windows-x86_64
-.\install.ps1                     # -OpcUaPort 4841 etc. when a port is taken
+powershell -ExecutionPolicy Bypass -File .\install.ps1   # -OpcUaPort 4841 etc. when a port is taken
 ```
 
 The installer checks the package against its checksums and the ports before changing anything,
@@ -50,11 +51,18 @@ installs a service (systemd unit / Windows service with automatic restart), prin
 address and the first `master` password. Running it again over an existing install upgrades it,
 keeps data and settings, and puts the previous version back if the new one does not start.
 
+> **Before real use:** a new installation opens without sign-in, with full access, for anyone on the
+> same local network. Require sign-in under Settings → Users·roles → Menus·permissions.
+
+To update, open Settings → Server → Updates: it shows the latest version and installs it. On a
+machine without internet access, run the installer of the new version. Data collection stops
+briefly while the version changes.
+
 | Port | Use |
 |---|---|
 | 8080 | Web (redirects to HTTPS) |
 | 8443 | Web HTTPS (self-signed certificate until you install your own) |
-| 4840 | OPC UA server |
+| 4840 | OPC UA server (off until you turn it on) |
 
 Full guide (Korean): [docs/ko/INSTALL_NATIVE.md](docs/ko/INSTALL_NATIVE.md).
 When something stops: [docs/ko/SERVICE_RECOVERY.md](docs/ko/SERVICE_RECOVERY.md).
@@ -62,11 +70,11 @@ When something stops: [docs/ko/SERVICE_RECOVERY.md](docs/ko/SERVICE_RECOVERY.md)
 ## Use from an AI agent (MCP)
 
 SemantiQ has a built-in MCP server at `POST /mcp`. Create a token in the web UI
-(Settings → Users & permissions → AI integration (MCP), Admin) with one of three tool sets:
-`full`, `readOnly` or `compact` (12 tools for small local models). Tools call the same REST paths
+(Settings → External access → AI integration (MCP), Admin) with one of four tool sets: `full`,
+`tagSetup` (register channels, devices and tags), `readOnly` or `compact` (12 tools for small local models). Tools call the same REST paths
 the web UI uses, so a token can do only what its account can. There is **no tool that writes
-values to field devices**; configuration changes support `dryRun` previews and deletes need
-`confirm`.
+values to field devices**; configuration changes are previewed first (`dryRun`) and deletes
+need `confirm`.
 
 ```json
 {
@@ -94,5 +102,6 @@ in [examples/ingestion.toml](examples/ingestion.toml).
 
 ## Support
 
-Questions and bug reports: [Issues](../../issues). Security problems: see [SECURITY.md](SECURITY.md)
+Questions and licences: contact@dxdy.kr. Bug reports: [Issues](../../issues) or mail (Issues are
+public: leave out company names, plant details and passwords). Security problems: see [SECURITY.md](SECURITY.md)
 — please do not open a public issue for them.
