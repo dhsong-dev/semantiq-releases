@@ -3,7 +3,7 @@
 > Industrial data platform in one native binary (Windows service / Linux systemd): device drivers
 > (Modbus, OPC UA, S7, MELSEC, LS XGT, BACnet, SNMP, MQTT, ...), OPC UA server, historian, alarms,
 > web HMI, reports, asset health. Built-in MCP server at POST /mcp. Release builds only; source is
-> not public. Runs as a 2-hour evaluation per start without a licence file; a 30-day trial licence is issued on request.
+> not public. Without a licence file a new installation runs the free edition for 2 hours per start; the registered free edition (watermark on every screen) has no end date; historian, HMI, reports, redundancy and archive are paid; a 30-day trial is issued on request.
 
 ## Docs
 

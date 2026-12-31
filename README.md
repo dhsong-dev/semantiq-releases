@@ -7,9 +7,12 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 [한국어](README.ko.md)
 
 > This repository holds **release builds and documentation only**. The source code is not public.
-> Licensing: see [LICENSE.md](LICENSE.md). Without a licence file every installation runs as a
-> full-featured **2-hour evaluation** (the clock starts again when the service restarts).
-> A 30-day trial licence is available on request: contact@dxdy.kr.
+> Licensing: see [LICENSE.md](LICENSE.md). Without a licence file a new installation runs the
+> free edition's features for **2 hours** at a time (the clock starts again when the service restarts).
+> **Free edition** (registered): driver collection, OPC UA server, AAS, dashboards, alarms, MQTT and AI
+> access, with no end date. Every screen carries a watermark with the registered name and DXDY.
+> **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
+> A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
 
 ## Download
 
@@ -106,8 +109,8 @@ certificate. Tool descriptions are in Korean.
 
 ## Try it without a PLC
 
-Add a channel with the **Simulator** driver in the web UI: it generates tag values so the
-historian, alarms, HMI and MCP tools can be tried end to end. A minimal collector configuration is
+Add a channel with the **Simulator** driver in the web UI: it generates tag values so
+dashboards, alarms and MCP tools can be tried, and the historian and HMI with a trial licence. A minimal collector configuration is
 in [examples/ingestion.toml](examples/ingestion.toml).
 
 ## Support
