@@ -7,14 +7,16 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 [한국어](README.ko.md)
 
 > This repository holds **release builds and documentation only**. The source code is not public.
-> Licensing: see [LICENSE.md](LICENSE.md). Without a licence file a new installation runs the
-> free edition's features for **2 hours** at a time (the clock starts again when the service restarts).
-> **Free edition** (registered): driver collection, OPC UA server, AAS, dashboards, alarms, MQTT and AI
-> access, with no end date. Every screen carries a watermark with the registered name and DXDY.
+> Licensing: see [LICENSE.md](LICENSE.md).
+> **Free edition**: driver collection, OPC UA server, AAS, dashboards, alarms, MQTT and AI access, with
+> no end date once registered (company name and email). Every screen carries a watermark with the
+> registered name and DXDY. Until it is registered it runs for 2 hours at a time.
 > **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
 > A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
 
 ## Download
+
+> The first packages are being tested and are not published yet.
 
 Get the package for your platform from [Releases](../../releases). Each release has:
 
