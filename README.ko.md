@@ -24,7 +24,8 @@ Docker나 별도 데이터베이스는 필요 없습니다.
 
 | 파일 | 쓰는 곳 |
 |---|---|
-| `semantiq-<버전>-windows-x86_64.zip` | Windows 10/11, Windows Server 2016 이상 |
+| `SemantiQ-Setup.exe` | Windows 10/11, Windows Server 2016 이상. 더블클릭으로 설치 |
+| `semantiq-<버전>-windows-x86_64.zip` | 같은 Windows에서 명령으로 설치 |
 | `semantiq-<버전>-linux-x86_64.tar.gz` | Debian 12, Ubuntu 22.04 이상, RHEL·Rocky·Alma 9 |
 | `semantiq-<버전>-linux-x86_64-musl.tar.gz` | 그보다 오래된 Linux |
 
@@ -32,7 +33,11 @@ Docker나 별도 데이터베이스는 필요 없습니다.
 
 ## 2. 설치
 
-**Windows**: 압축을 풀고, 그 폴더에서 관리자 PowerShell을 열어 실행합니다.
+**Windows**: `SemantiQ-Setup.exe`를 더블클릭하고 「설치」를 누릅니다. 코드 서명이 없어서 처음에 Windows 경고가 나옵니다.
+「Windows의 PC 보호」에서는 「추가 정보」 → 「실행」, 「알 수 없는 게시자」를 묻는 창에서는 「예」를 누릅니다.
+지울 때는 Windows 설정 → 앱 → 설치된 앱 → SemantiQ → 「제거」입니다. 설정과 이력은 따로 고르지 않으면 남습니다.
+
+명령으로 설치하려면 zip의 압축을 풀고, 그 폴더에서 관리자 PowerShell을 열어 실행합니다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
@@ -57,7 +62,7 @@ sudo ./install.sh
 | 4840 | OPC UA 서버(처음에는 꺼져 있음) |
 | 5434 | SQL 접속(이력을 PostgreSQL 방식으로 읽기, 읽기 전용) |
 
-이미 쓰는 포트라면 `-OpcUaPort 4841`(Linux는 `--opcua-port 4841`)처럼 바꿔 설치합니다.
+`SemantiQ-Setup.exe`는 이미 쓰는 포트를 비어 있는 다음 번호로 바꿔 설치하고 알려 줍니다. 명령으로 설치할 때는 `-OpcUaPort 4841`(Linux는 `--opcua-port 4841`)처럼 바꿔 설치합니다.
 
 ## 3. PLC 없이 써 보기
 
