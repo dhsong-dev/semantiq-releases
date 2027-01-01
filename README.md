@@ -16,7 +16,7 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 
 ## Download
 
-> The first packages are being tested and are not published yet.
+> What is published now is a **release candidate (rc)**. Try it on a test machine before using it on real equipment.
 
 Get the package for your platform from [Releases](../../releases). Each release has:
 
