@@ -10,8 +10,10 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 > Licensing: see [LICENSE.md](LICENSE.md).
 > **Free edition**: driver collection, OPC UA server, AAS, dashboards, alarms, MQTT and AI access, with
 > no end date once registered (company name and email). Every screen carries a watermark with the
-> registered name and DXDY. Until it is registered it runs for 2 hours at a time.
-> **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
+> registered name and DXDY. Paid features except redundancy open for 2 hours per start, then only they
+> stop. Until it is registered everything except redundancy runs for 2 hours per start, then all of it
+> stops, collection included.
+> **Paid**: historian and trends, web HMI, reports, Health, redundancy, data archive. No watermark.
 > A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
 
 ## Download
@@ -112,7 +114,7 @@ certificate. Tool descriptions are in Korean.
 ## Try it without a PLC
 
 Add a channel with the **Simulator** driver in the web UI: it generates tag values so
-dashboards, alarms and MCP tools can be tried, and the historian and HMI with a trial licence. A minimal collector configuration is
+dashboards, alarms and MCP tools can be tried, and the historian and HMI for 2 hours per start. A minimal collector configuration is
 in [examples/ingestion.toml](examples/ingestion.toml).
 
 ## Support
