@@ -9,7 +9,7 @@ The software in this repository's releases is proprietary. It is not open source
 - **Free edition**: registered with DXDY, it may be used without charge and without an end date. Its
   screens carry a watermark with the registered name and DXDY.
 - **Any other production use** requires a licence issued by DXDY. Contact: contact@dxdy.kr.
-- You may not redistribute, sell, modify, reverse engineer or circumvent the licence check of the
+- Except as the sections below allow, you may not redistribute, sell, modify, reverse engineer or circumvent the licence check of the
   software, except where applicable law allows it regardless of this licence.
 - Third-party components and their licences are listed in `licenses/THIRD_PARTY_NOTICES.txt` in
   each package.
@@ -44,3 +44,24 @@ You may not:
 - 설치 파일을 내려받게 올려 두는 것 같은 재배포. 납품하는 시스템의 일부로 고객 현장에 설치하는 것은 됩니다
 - 이름, 로고, 저작권 표시를 바꾸거나, 프로그램이나 그 화면을 자기 제품인 것처럼 내놓는 것
 - 워터마크를 지우거나 숨기거나 가리는 것
+
+## Paid licence: resale and delivery
+
+With a paid licence you may sell and deliver the software to your customer, including charging for the
+software itself, alone or as part of a system. Each computer it runs on needs its own paid licence. A
+trial licence is not a paid licence.
+
+You may not:
+
+- change its name, logo or copyright notices, or present it or its screens as your own product;
+- publish or share licence files, or use one licence on more computers than it was issued for.
+
+### 유료 라이선스: 판매와 납품 (한국어)
+
+유료 라이선스를 사면 소프트웨어를 고객에게 팔고 납품할 수 있습니다. 단독으로든 시스템에 포함해서든 소프트웨어 값도
+받을 수 있습니다. 설치하는 컴퓨터마다 유료 라이선스가 필요합니다. 체험 라이선스는 유료 라이선스가 아닙니다.
+
+다음은 금지합니다.
+
+- 이름, 로고, 저작권 표시를 바꾸거나, 프로그램이나 그 화면을 자기 제품인 것처럼 내놓는 것
+- 라이선스 파일을 공개하거나 나눠 주는 것, 또는 발급받은 대수보다 많은 컴퓨터에 쓰는 것
