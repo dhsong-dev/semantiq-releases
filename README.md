@@ -10,8 +10,10 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 > Licensing: see [LICENSE.md](LICENSE.md).
 > **Free edition**: driver collection, OPC UA server, AAS, dashboards, alarms, MQTT and AI access, with
 > no end date once registered (company name and email). Every screen carries a watermark with the
-> registered name and DXDY. Until it is registered it runs for 2 hours at a time.
-> **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
+> registered name and DXDY. Paid features except redundancy open for 2 hours per start, then only they
+> stop. Until it is registered everything except redundancy runs for 2 hours per start, then all of it
+> stops, collection included.
+> **Paid**: historian and trends, web HMI, reports, Health, redundancy, data archive. No watermark.
 > A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
 > Commercial use of the free edition is allowed. Reselling or redistributing it, presenting it as your own
 > product and removing the watermark are not. With a paid licence you may sell and deliver it to your customers,
@@ -25,7 +27,8 @@ Get the package for your platform from [Releases](../../releases). Each release 
 
 | File | For |
 |---|---|
-| `semantiq-<version>-windows-x86_64.zip` | Windows 10/11, Windows Server 2016 or newer |
+| `SemantiQ-Setup.exe` | Windows 10/11, Windows Server 2016 or newer: double-click install |
+| `semantiq-<version>-windows-x86_64.zip` | The same Windows, install by command |
 | `semantiq-<version>-linux-x86_64.tar.gz` | Linux with systemd and glibc 2.34+ (Debian 12, Ubuntu 22.04+, RHEL/Rocky/Alma 9) |
 | `semantiq-<version>-linux-x86_64-musl.tar.gz` | Older Linux (static build) |
 | `SHA256SUMS-<version>.txt` | SHA-256 of every package |
@@ -46,7 +49,13 @@ cd semantiq-<version>-linux-x86_64
 sudo ./install.sh                 # --opcua-port 4841 etc. when a port is taken
 ```
 
-Windows (administrator PowerShell, from the unpacked folder):
+Windows: double-click `SemantiQ-Setup.exe` and choose Install. It is not code-signed, so Windows warns
+first: choose "More info" → "Run anyway", then "Yes" for the unknown publisher. A port that is taken is
+replaced by the next free one, and the last window says which. To remove it: Windows Settings → Apps →
+Installed apps → SemantiQ; settings and history stay unless you choose otherwise. Without windows, from an
+administrator prompt (for scripts and AI agents): `SemantiQ-Setup.exe --quiet` (exit code 0 when it runs).
+
+Windows by command (administrator PowerShell, from the unpacked folder):
 
 ```powershell
 Expand-Archive semantiq-<version>-windows-x86_64.zip .
@@ -122,7 +131,7 @@ OPC UA server performance with 200,000 tags, and how it was measured: [docs/en/P
 ## Try it without a PLC
 
 Add a channel with the **Simulator** driver in the web UI: it generates tag values so
-dashboards, alarms and MCP tools can be tried, and the historian and HMI with a trial licence. A minimal collector configuration is
+dashboards, alarms and MCP tools can be tried, and the historian and HMI for 2 hours per start. A minimal collector configuration is
 in [examples/ingestion.toml](examples/ingestion.toml).
 
 ## Support

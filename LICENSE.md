@@ -5,9 +5,10 @@ Copyright (c) 2026 DXDY. All rights reserved.
 The software in this repository's releases is proprietary. It is not open source.
 
 - **Evaluation**: you may install and use it without a licence file for evaluation. Without a
-  licence it runs the free edition's features for 2 hours per start.
+  licence it runs every feature except redundancy for 2 hours per start.
 - **Free edition**: registered with DXDY, it may be used without charge and without an end date. Its
-  screens carry a watermark with the registered name and DXDY.
+  screens carry a watermark with the registered name and DXDY. Paid features except redundancy open
+  for 2 hours per start.
 - **Any other production use** requires a licence issued by DXDY. Contact: contact@dxdy.kr.
 - Except as the sections below allow, you may not redistribute, sell, modify, reverse engineer or circumvent the licence check of the
   software, except where applicable law allows it regardless of this licence.
