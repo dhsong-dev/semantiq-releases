@@ -14,6 +14,10 @@ The software in this repository's releases is proprietary. It is not open source
 - Third-party components and their licences are listed in `licenses/THIRD_PARTY_NOTICES.txt` in
   each package.
 
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. DXDY IS NOT LIABLE FOR
+ANY DAMAGE ARISING FROM ITS USE, INCLUDING LOSS OF DATA OR PRODUCTION, TO THE EXTENT PERMITTED BY
+LAW.
+
 ## Free edition: commercial use and resale
 
 You may use the registered free edition commercially, both in your own company's work and in a system
@@ -40,7 +44,3 @@ You may not:
 - 설치 파일을 내려받게 올려 두는 것 같은 재배포. 납품하는 시스템의 일부로 고객 현장에 설치하는 것은 됩니다
 - 이름, 로고, 저작권 표시를 바꾸거나, 프로그램이나 그 화면을 자기 제품인 것처럼 내놓는 것
 - 워터마크를 지우거나 숨기거나 가리는 것
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. DXDY IS NOT LIABLE FOR
-ANY DAMAGE ARISING FROM ITS USE, INCLUDING LOSS OF DATA OR PRODUCTION, TO THE EXTENT PERMITTED BY
-LAW.
