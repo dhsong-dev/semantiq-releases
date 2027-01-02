@@ -114,6 +114,8 @@ certificate. Tool descriptions are in Korean.
 How to write a tag address for each driver and data type (LS, MELSEC, S7, KEYENCE, EtherNet/IP, Modbus and the
 others), with examples: [docs/en/ADDRESSES.md](docs/en/ADDRESSES.md).
 
+OPC UA server performance with 200,000 tags, and how it was measured: [docs/en/PERFORMANCE.md](docs/en/PERFORMANCE.md).
+
 ## Try it without a PLC
 
 Add a channel with the **Simulator** driver in the web UI: it generates tag values so

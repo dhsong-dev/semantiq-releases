@@ -86,6 +86,7 @@ sudo ./install.sh
 ## 문서
 
 - [드라이버별 태그 주소 쓰는 법](docs/ko/ADDRESSES.md): LS·미쓰비시·지멘스·Modbus 등 드라이버마다 데이터 타입별 주소 형식과 예
+- [OPC UA 서버 성능](docs/ko/PERFORMANCE.md): 태그 20만 개 구독 시험의 결과와 조건
 - [설치 안내](docs/ko/INSTALL_NATIVE.md): 포트, 인증서, 업그레이드, 지우기
 - [멈췄을 때](docs/ko/SERVICE_RECOVERY.md): 서비스가 멈추거나 업그레이드가 끊겼을 때
 - [AI 연동(MCP)](docs/ko/MCP.md): 토큰 만들기(화면 또는 명령), 인증서, 도구 목록
