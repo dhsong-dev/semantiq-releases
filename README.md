@@ -14,7 +14,8 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 > **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
 > A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
 > Commercial use of the free edition is allowed. Reselling or redistributing it, presenting it as your own
-> product and removing the watermark are not: see [LICENSE.md](LICENSE.md).
+> product and removing the watermark are not. With a paid licence you may sell and deliver it to your customers,
+> under its own name: see [LICENSE.md](LICENSE.md).
 
 ## Download
 
