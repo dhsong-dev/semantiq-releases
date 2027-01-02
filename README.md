@@ -27,7 +27,8 @@ Get the package for your platform from [Releases](../../releases). Each release 
 
 | File | For |
 |---|---|
-| `semantiq-<version>-windows-x86_64.zip` | Windows 10/11, Windows Server 2016 or newer |
+| `SemantiQ-Setup.exe` | Windows 10/11, Windows Server 2016 or newer: double-click install |
+| `semantiq-<version>-windows-x86_64.zip` | The same Windows, install by command |
 | `semantiq-<version>-linux-x86_64.tar.gz` | Linux with systemd and glibc 2.34+ (Debian 12, Ubuntu 22.04+, RHEL/Rocky/Alma 9) |
 | `semantiq-<version>-linux-x86_64-musl.tar.gz` | Older Linux (static build) |
 | `SHA256SUMS-<version>.txt` | SHA-256 of every package |
@@ -48,7 +49,13 @@ cd semantiq-<version>-linux-x86_64
 sudo ./install.sh                 # --opcua-port 4841 etc. when a port is taken
 ```
 
-Windows (administrator PowerShell, from the unpacked folder):
+Windows: double-click `SemantiQ-Setup.exe` and choose Install. It is not code-signed, so Windows warns
+first: choose "More info" → "Run anyway", then "Yes" for the unknown publisher. A port that is taken is
+replaced by the next free one, and the last window says which. To remove it: Windows Settings → Apps →
+Installed apps → SemantiQ; settings and history stay unless you choose otherwise. Without windows, from an
+administrator prompt (for scripts and AI agents): `SemantiQ-Setup.exe --quiet` (exit code 0 when it runs).
+
+Windows by command (administrator PowerShell, from the unpacked folder):
 
 ```powershell
 Expand-Archive semantiq-<version>-windows-x86_64.zip .

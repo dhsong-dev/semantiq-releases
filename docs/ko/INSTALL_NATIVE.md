@@ -87,7 +87,7 @@ HTTPS 자체 서명 이름: PC 이름과 IPv4 주소는 첫 시작 때 저절로
 | 명령 | 남는 것 |
 |---|---|
 | `sudo /opt/semantiq/share/uninstall.sh` | `/var/lib/semantiq`, `/etc/semantiq` (다시 설치하면 그대로 이어감) |
-| `sudo /opt/semantiq/share/uninstall.sh --purge` | 없음(계정 `semantiq`까지 지움) |
+| `sudo /opt/semantiq/share/uninstall.sh --purge` | 없음(계정 `semantiq`까지 지움, 다른 폴더로 옮긴 이력도 지움) |
 
 ### 1.8 Docker에서 옮기기 (같은 PC)
 
@@ -111,6 +111,16 @@ OPC UA 인증서(지문), 설정, 기록, 라이선스가 그대로 옮겨집니
 ## 2. Windows 서비스
 
 ### 2.1 설치
+
+**더블클릭으로 설치**: `SemantiQ-Setup.exe` 하나만 받아 더블클릭합니다.
+
+1. 「Windows의 PC 보호」가 뜨면 「추가 정보」 → 「실행」, 「알 수 없는 게시자」를 묻는 창에서 「예」. 코드 서명이 없어서 나오는 창입니다. 받은 파일이 맞는지는 `SHA256SUMS-<버전>.txt`의 값과 비교해 확인합니다(`Get-FileHash .\SemantiQ-Setup.exe`).
+2. 「설치」를 누릅니다. 다른 PC에서도 접속하려면 방화벽 칸을 체크합니다(기본은 꺼짐).
+3. 끝나면 주소가 나옵니다. 「화면 열기」를 누르면 브라우저가 열립니다. 다른 프로그램이 쓰고 있는 포트는 비어 있는 다음 번호로 바꿔 설치하고, 무엇이 바뀌었는지 이 창에 적습니다.
+
+이미 설치된 PC에서 실행하면 그 버전으로 올립니다(§2.5와 같은 방식, 설정과 이력 유지). 창 없이: `SemantiQ-Setup.exe --quiet [--firewall]`(끝남 0, 실패 1, 잘못 씀 2). 안에는 아래의 zip이 그대로 들어 있고, 하는 일도 `install.ps1`이 합니다. 포트나 인증서 이름을 직접 정하려면 아래 순서로 합니다.
+
+**명령으로 설치**
 
 1. zip을 풀고, 그 폴더에서 **관리자 PowerShell**을 엽니다.
 2. `powershell -ExecutionPolicy Bypass -File .\install.ps1` (방화벽 규칙까지: `-Firewall`)
@@ -159,7 +169,10 @@ OPC UA 서버는 새 설치에서 꺼져 있습니다. 설정 → OPC UA에서 �
 |---|---|
 | 올리기 | 새 zip 폴더에서 `.\install.ps1` — 응답 없으면 자동으로 이전 판 |
 | 되돌리기 | `& "$env:ProgramFiles\SemantiQ\install.ps1" -Rollback` |
-| 지우기 | `& "$env:ProgramFiles\SemantiQ\uninstall.ps1"` (데이터 유지), `-Purge`면 데이터까지 |
+| 지우기 | 설정 → 앱 → 설치된 앱 → SemantiQ → 「제거」. 설정과 이력은 남고, 「설정과 이력도 모두 지우기」를 체크하고 한 번 더 확인하면 함께 지움 |
+| 명령으로 지우기 | `& "$env:ProgramFiles\SemantiQ\uninstall.ps1"` (데이터 유지), `-Purge`면 데이터까지. 창 없이: `& "$env:ProgramFiles\SemantiQ\semantiq-uninstall.exe" --quiet [--purge]` |
+
+이력 저장 폴더를 다른 곳으로 옮긴 설치는 데이터까지 지울 때 그 폴더의 이력도 지웁니다. SemantiQ가 만든 것만 지우고, 같은 폴더의 다른 파일은 남깁니다. `LOCAL_STORE_PATH`로 직접 옮긴 구성 DB는 지우지 않습니다. 빠져 있는 드라이브의 이력은 지우지 못하고, 제거 창이 그 폴더를 알려 줍니다. 「제거」가 생기기 전 버전(rc.5 이하)으로 되돌리면 「설치된 앱」에서 없어지고, 그 버전의 `uninstall.ps1`로 지웁니다.
 
 올리기는 서비스가 도는 동안 새 판을 자기 폴더에 통째로 복사하고 해시를 확인합니다. 그 뒤(서비스 멈춤, 구성 DB 복사, 서비스가 가리키는 판 바꾸기, 켜기)는 이 창이 아니라 예약 작업 `SemantiQ Upgrade`(SYSTEM)가 합니다. **PowerShell 창을 닫아도 계속됩니다.** 정전이나 강제 종료로 끊기면 같은 작업이 부팅 때(또는 5분 안에) 다시 떠서 끝내거나 되돌리고, 스스로 없어집니다. 상태: `& "$env:ProgramFiles\SemantiQ\semantiq-api.exe" setup status`. 새 판이 응답하지 않으면 이전 판과 올리기 전 구성 DB로 되돌립니다. 손으로 되돌릴 때는 구성 DB를 지금 것 그대로 씁니다.
 
