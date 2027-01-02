@@ -109,6 +109,11 @@ the computer and its IPv4 addresses at the first start. Copy `/var/lib/semantiq/
 (never `server.key`) to the client and start it with `NODE_EXTRA_CA_CERTS=<file>`, or install a site
 certificate. Tool descriptions are in Korean.
 
+## Tag addresses
+
+How to write a tag address for each driver and data type (LS, MELSEC, S7, KEYENCE, EtherNet/IP, Modbus and the
+others), with examples: [docs/en/ADDRESSES.md](docs/en/ADDRESSES.md).
+
 ## Try it without a PLC
 
 Add a channel with the **Simulator** driver in the web UI: it generates tag values so
