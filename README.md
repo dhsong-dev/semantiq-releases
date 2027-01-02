@@ -13,6 +13,8 @@ reports and asset health (predictive maintenance) — no Docker, no external dat
 > registered name and DXDY. Until it is registered it runs for 2 hours at a time.
 > **Paid**: historian and trends, web HMI, reports, redundancy, data archive. No watermark.
 > A 30-day trial of everything, without the watermark, is available on request: contact@dxdy.kr.
+> Commercial use of the free edition is allowed. Reselling or redistributing it, presenting it as your own
+> product and removing the watermark are not: see [LICENSE.md](LICENSE.md).
 
 ## Download
 
